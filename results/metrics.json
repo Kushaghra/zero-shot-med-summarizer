@@ -1,0 +1,31 @@
+{
+  "model": "Qwen/Qwen2.5-3B-Instruct",
+  "n_notes": 40,
+  "metrics": {
+    "Lead-3 baseline": {
+      "rouge1": 0.27499260248683643,
+      "rouge2": 0.15884533319278843,
+      "rougeL": 0.1781444012443529
+    },
+    "LLM zero_shot": {
+      "rouge1": 0.36992245317332895,
+      "rouge2": 0.21492393111562547,
+      "rougeL": 0.24110843412430252,
+      "age_accuracy": 0.95,
+      "sex_accuracy": 0.9743589743589743,
+      "avg_input_chars": 3262.475,
+      "sec_per_note": 3.725592166185379,
+      "valid_json_rate": 0.975
+    },
+    "LLM rag": {
+      "rouge1": 0.3193176005173018,
+      "rouge2": 0.1783619309460067,
+      "rougeL": 0.21017169045854894,
+      "age_accuracy": 0.925,
+      "sex_accuracy": 1.0,
+      "avg_input_chars": 1417.275,
+      "sec_per_note": 3.262517863512039,
+      "valid_json_rate": 1.0
+    }
+  }
+}
