@@ -45,17 +45,30 @@ LLM: `Qwen/Qwen2.5-3B-Instruct` (greedy decoding). Change it with `--model`.
 ## LoRA fine-tuning
 
 `finetune_lora.py` fine-tunes the same `Qwen2.5-3B-Instruct` with **LoRA** (rank 16 on every attention
-and MLP projection, about 1% of the weights trained). The base model stays frozen in fp16, so it fits on one free 16 GB T4.
+and MLP projection: 29.9M trainable parameters, 0.96% of the model). The base model stays frozen in fp16,
+so it trains on one free 16 GB T4 GPU in 58 minutes.
 
-* **Training data:** 1,000 other notes from the same dataset, with each note's reference JSON summary as the target.
-  The 40 evaluation notes are excluded by ID.
+* **Training data:** 1,000 other notes from the same dataset (about 1,500 tokens each), with each note's
+  reference JSON summary as the target. The 40 evaluation notes are excluded by ID.
 * **Training:** a plain PyTorch loop with loss only on the summary tokens (the prompt is masked), fp16
-  autocast with gradient scaling, gradient checkpointing, cosine learning rate, and 1 epoch.
-* **Evaluation:** the same 40 notes and the same metrics as above. The new row is added to
-  `results/results_table.md`, and the loss curve goes to `results/finetune_metrics.json`.
+  autocast with gradient scaling, gradient checkpointing, cosine learning rate, and 1 epoch. Training
+  loss fell from 0.96 to about 0.17.
 
-Fine-tuning teaches the model the dataset's own summary schema, which the zero-shot prompt never sees.
-Part of any ROUGE gain therefore comes from matching the reference format, and that is the reason to fine-tune.
+**Results on the same 40 held-out notes:**
+
+| Method | ROUGE-1 | ROUGE-2 | ROUGE-L | Age acc. | Sex acc. | Valid JSON | Sec / note |
+|---|---|---|---|---|---|---|---|
+| LLM zero-shot | 0.370 | 0.215 | 0.241 | 95.0% | 97.4% | 97.5% | 3.7 |
+| LLM + RAG | 0.319 | 0.178 | 0.210 | 92.5% | 100% | 100% | 3.3 |
+| **LLM LoRA fine-tuned** | **0.663** | **0.495** | **0.525** | 87.5% | 92.3% | 92.5% | 24.8 |
+
+* ROUGE-1 rises from 0.37 to 0.66 (+79%), and ROUGE-2 more than doubles.
+* Much of this gain comes from learning the dataset's own summary schema, which the zero-shot prompt never sees.
+  That is a real benefit of fine-tuning, but it is not the same as the model understanding the notes better.
+* The lower age and sex accuracy comes from 3 summaries that hit the 1,024-token generation limit and were
+  cut off before valid JSON. On the 37 complete outputs, sex is 100% correct and age is 35/37 correct.
+  A higher token limit would fix the cut-off cases.
+* The fine-tuned model writes the full detailed schema, so each summary is about 7 times slower to generate.
 
 Full outputs: [`results/predictions.csv`](results/predictions.csv), [`results/metrics.json`](results/metrics.json).
 
