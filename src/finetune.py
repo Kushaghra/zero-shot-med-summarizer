@@ -161,8 +161,40 @@ def parse_native(text: str) -> dict:
     return data if data else {"diagnosis": text.strip()[:500]}
 
 
+def _norm_key(k) -> str:
+    return str(k).lower().replace("_", " ").replace("-", " ").strip()
+
+
+def _find_key(obj, name):
+    """First value whose key normalizes to `name`, searching nested dicts/lists."""
+    if isinstance(obj, dict):
+        for k, v in obj.items():
+            if _norm_key(k) == name and not isinstance(v, (dict, list)):
+                return v
+        for v in obj.values():
+            found = _find_key(v, name)
+            if found is not None:
+                return found
+    elif isinstance(obj, list):
+        for v in obj:
+            found = _find_key(v, name)
+            if found is not None:
+                return found
+    return None
+
+
 def age_sex_native(pred: dict) -> dict:
-    """Age/sex from the dataset schema ("patient information" section)."""
-    info = pred.get("patient information") if isinstance(pred, dict) else None
-    info = info if isinstance(info, dict) else {}
-    return {"age": info.get("age"), "sex": info.get("sex")}
+    """Age/sex from a model's JSON. Prefers the "patient information" section,
+    tolerating key spellings like "patient_information" / "Patient Information",
+    and falls back to the first "age"/"sex" (or "gender") key anywhere in the output."""
+    info = None
+    if isinstance(pred, dict):
+        for k, v in pred.items():
+            if _norm_key(k) == "patient information" and isinstance(v, dict):
+                info = v
+                break
+    src = info if info is not None else pred
+    sex = _find_key(src, "sex")
+    if sex is None:
+        sex = _find_key(src, "gender")      # same fact, different key name
+    return {"age": _find_key(src, "age"), "sex": sex}

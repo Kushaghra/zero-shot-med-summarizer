@@ -56,21 +56,31 @@ so it trains on one free 16 GB T4 GPU in 58 minutes.
 
 **Results on the same 40 held-out notes:**
 
-| Method | ROUGE-1 | ROUGE-2 | ROUGE-L | Age acc. | Sex acc. | Valid JSON | Sec / note |
-|---|---|---|---|---|---|---|---|
-| LLM zero-shot | 0.370 | 0.215 | 0.241 | 95.0% | 97.4% | 97.5% | 3.7 |
-| LLM + RAG | 0.319 | 0.178 | 0.210 | 92.5% | 100% | 100% | 3.3 |
-| **LLM LoRA fine-tuned** | **0.663** | **0.495** | **0.525** | 87.5% | 92.3% | 92.5% | 24.8 |
+| Method | ROUGE-1 | ROUGE-2 | ROUGE-L | Age acc. | Sex acc. | Valid JSON | Exact schema | Sec / note |
+|---|---|---|---|---|---|---|---|---|
+| LLM zero-shot | 0.370 | 0.215 | 0.241 | 95.0% | 97.4% | 97.5% | - | 3.7 |
+| LLM + RAG | 0.319 | 0.178 | 0.210 | 92.5% | 100% | 100% | - | 3.3 |
+| LLM 2-shot prompting (no training) | 0.472 | 0.273 | 0.302 | 85.0% | 87.2% | 87.5% | 0 / 36 | 25.3 |
+| **LLM LoRA fine-tuned** | **0.663** | **0.495** | **0.525** | 87.5% | 92.3% | 92.5% | **37 / 37** | 24.8 |
 
-* ROUGE-1 rises from 0.37 to 0.66 (+79%), and ROUGE-2 more than doubles.
-* Much of this gain comes from learning the dataset's own summary schema, which the zero-shot prompt never sees.
-  That is a real benefit of fine-tuning, but it is not the same as the model understanding the notes better.
-* The lower age and sex accuracy comes from 3 summaries that hit the 1,024-token generation limit and were
-  cut off before valid JSON. On the 37 complete outputs, sex is 100% correct and age is 35/37 correct.
-  A higher token limit would fix the cut-off cases.
-* The fine-tuned model writes the full detailed schema, so each summary is about 7 times slower to generate.
+**Is the gain just the output format?** To test this, `fewshot.py` gives the same base model the same
+instruction plus 2 example notes with their reference summaries, with no training.
 
-Full outputs: [`results/predictions.csv`](results/predictions.csv), [`results/metrics.json`](results/metrics.json).
+* Showing the format gets ROUGE-1 from 0.37 to 0.47, which is about a third of the gap.
+  LoRA reaches 0.66, so about **two-thirds of the gain needs training**. (ROUGE treats `patient_information`
+  and `patient information` the same, so key spelling does not decide this.)
+* Even with two examples, prompting never reproduced the exact schema (0 of 36 parseable outputs).
+  It renamed sections (`patient_information`, `treatment`, `imaging`) and often wrote `gender` for `sex`.
+  The fine-tuned model followed the schema every time (37 of 37).
+* Valid-JSON failures in both methods come from outputs that hit the 1,024-token generation limit
+  (3 for LoRA, 4 for few-shot). On the complete LoRA outputs, sex is 100% correct and age is 35/37.
+* Fine-tuned and few-shot outputs are much longer than zero-shot outputs, so both are about 7 times slower per note.
+
+*Note:* age and sex for few-shot were recomputed from the saved predictions after the extractor was made
+to accept key spellings like `patient_information` and `gender`. The first version only matched the exact key and reported 0%.
+
+Full outputs: [`results/predictions.csv`](results/predictions.csv), [`results/fewshot_predictions.csv`](results/fewshot_predictions.csv),
+[`results/finetune_predictions.csv`](results/finetune_predictions.csv), with all metrics in `results/*.json`.
 
 ## Run it
 

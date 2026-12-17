@@ -1,0 +1,21 @@
+{
+  "model": "Qwen/Qwen2.5-3B-Instruct",
+  "method": "2-shot prompting (no training)",
+  "example_ids": [
+    25790,
+    145519
+  ],
+  "metrics": {
+    "rouge1": 0.47154098470586836,
+    "rouge2": 0.27324420320708337,
+    "rougeL": 0.3018736669442027,
+    "age_accuracy": 0.85,
+    "sex_accuracy": 0.8717948717948718,
+    "valid_json_rate": 0.875,
+    "truncated_outputs": 4,
+    "avg_input_chars": 3262.475,
+    "sec_per_note": 25.310343796014784,
+    "schema_match": "0/36 parseable outputs"
+  },
+  "note": "age/sex recomputed from fewshot_predictions.csv after the extractor was made robust to key spellings ('patient_information', 'gender'); the first run's extractor reported 0.0 because it only looked for the exact key 'patient information'."
+}

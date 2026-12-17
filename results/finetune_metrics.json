@@ -17,7 +17,8 @@
     "valid_json_rate": 0.925,
     "truncated_outputs": 3,
     "avg_input_chars": 3262.475,
-    "sec_per_note": 24.837139189243317
+    "sec_per_note": 24.837139189243317,
+    "schema_match": "37/37 parseable outputs"
   },
   "loss_curve": [
     {
