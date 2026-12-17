@@ -1,4 +1,4 @@
-# Zero-Shot Medical Report Summarizer (LLM + RAG)
+# Clinical Report Summarizer: Zero-Shot, RAG and LoRA Fine-Tuning
 
 [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/Kushaghra/zero-shot-med-summarizer/blob/main/notebooks/colab_run.ipynb)
 
@@ -42,6 +42,21 @@ LLM: `Qwen/Qwen2.5-3B-Instruct` (greedy decoding). Change it with `--model`.
   at a cost of about 5 ROUGE-1 points. On these notes, which fit in the context window, using the full
   note is more accurate. RAG becomes useful when reports are longer than the model's context.
 
+## LoRA fine-tuning
+
+`finetune_lora.py` fine-tunes the same `Qwen2.5-3B-Instruct` with **LoRA** (rank 16 on every attention
+and MLP projection, about 1% of the weights trained). The base model stays frozen in fp16, so it fits on one free 16 GB T4.
+
+* **Training data:** 1,000 other notes from the same dataset, with each note's reference JSON summary as the target.
+  The 40 evaluation notes are excluded by ID.
+* **Training:** a plain PyTorch loop with loss only on the summary tokens (the prompt is masked), fp16
+  autocast with gradient scaling, gradient checkpointing, cosine learning rate, and 1 epoch.
+* **Evaluation:** the same 40 notes and the same metrics as above. The new row is added to
+  `results/results_table.md`, and the loss curve goes to `results/finetune_metrics.json`.
+
+Fine-tuning teaches the model the dataset's own summary schema, which the zero-shot prompt never sees.
+Part of any ROUGE gain therefore comes from matching the reference format, and that is the reason to fine-tune.
+
 Full outputs: [`results/predictions.csv`](results/predictions.csv), [`results/metrics.json`](results/metrics.json).
 
 ## Run it
@@ -54,6 +69,9 @@ pip install -r requirements.txt
 python run_experiment.py --n 40
 ```
 
+**LoRA fine-tuning (Kaggle, GPU T4, Internet on):** open `notebooks/kaggle_finetune.ipynb` and choose
+Run All, or run `python finetune_lora.py` (about 1–2 h on a T4; use `--n_train 300` for a quicker run).
+
 ## Project structure
 
 ```
@@ -62,7 +80,9 @@ src/llm.py             Loads the open LLM, batched generation
 src/summarizer.py      Prompt, zero-shot and RAG (LangChain + FAISS) summarization
 src/evaluation.py      ROUGE, age/sex accuracy, JSON flattening
 src/data.py            Loads the evaluation dataset
+src/finetune.py        LoRA setup, training loop, generation for the fine-tuned model
 run_experiment.py      Runs all methods and writes results/
+finetune_lora.py       LoRA fine-tuning + evaluation on the same 40 notes
 notebooks/colab_run.ipynb  Step-by-step Colab notebook
 data/sample_reports/   Fictitious sample PDF report for the demo
 ```
