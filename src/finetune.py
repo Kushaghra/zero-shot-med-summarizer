@@ -131,14 +131,18 @@ def train_lora(model, examples, epochs=1, lr=2e-4, grad_accum=8, warmup_frac=0.0
 
 
 @torch.no_grad()
-def generate_summaries(model, tokenizer, notes, max_new_tokens=1024, batch_size=4, max_chars=6000):
+def generate_summaries(model, tokenizer, notes, max_new_tokens=1024, batch_size=4, max_chars=6000,
+                       prompt_fn=None):
+    """prompt_fn(tokenizer, note) -> prompt string. Defaults to the plain
+    instruction used for fine-tuning (chat_prompt)."""
+    prompt_fn = prompt_fn or chat_prompt
     tokenizer.padding_side = "left"
     if tokenizer.pad_token is None:
         tokenizer.pad_token = tokenizer.eos_token
     device = next(model.parameters()).device
     outs, truncated = [], 0
     for i in range(0, len(notes), batch_size):
-        batch = [chat_prompt(tokenizer, n[:max_chars]) for n in notes[i:i + batch_size]]
+        batch = [prompt_fn(tokenizer, n[:max_chars]) for n in notes[i:i + batch_size]]
         enc = tokenizer(batch, return_tensors="pt", padding=True, add_special_tokens=False).to(device)
         with torch.autocast(device_type=device.type, dtype=torch.float16, enabled=device.type == "cuda"):
             gen = model.generate(**enc, max_new_tokens=max_new_tokens, do_sample=False,
@@ -155,3 +159,10 @@ def parse_native(text: str) -> dict:
     """Parse the fine-tuned model's JSON (dataset schema). Never crashes."""
     data = load_reference(text)
     return data if data else {"diagnosis": text.strip()[:500]}
+
+
+def age_sex_native(pred: dict) -> dict:
+    """Age/sex from the dataset schema ("patient information" section)."""
+    info = pred.get("patient information") if isinstance(pred, dict) else None
+    info = info if isinstance(info, dict) else {}
+    return {"age": info.get("age"), "sex": info.get("sex")}

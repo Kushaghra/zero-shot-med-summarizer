@@ -85,6 +85,11 @@ python run_experiment.py --n 40
 **LoRA fine-tuning (Kaggle, GPU T4, Internet on):** open `notebooks/kaggle_finetune.ipynb` and choose
 Run All, or run `python finetune_lora.py` (about 1–2 h on a T4; use `--n_train 300` for a quicker run).
 
+**Few-shot baseline (Kaggle, GPU T4, Internet on):** open `notebooks/kaggle_fewshot.ipynb` and choose Run All,
+or run `python fewshot.py` (about 30 min). It uses the same base model and instruction as the LoRA run, with no
+training: the prompt shows 2 example notes and their reference summaries. This tests how much of the
+fine-tuning gain is just learning the output format.
+
 ## Project structure
 
 ```
@@ -96,6 +101,8 @@ src/data.py            Loads the evaluation dataset
 src/finetune.py        LoRA setup, training loop, generation for the fine-tuned model
 run_experiment.py      Runs all methods and writes results/
 finetune_lora.py       LoRA fine-tuning + evaluation on the same 40 notes
+fewshot.py             2-shot prompting baseline (same model, no training)
+src/report.py          Builds results_table.md from all metrics files
 notebooks/colab_run.ipynb  Step-by-step Colab notebook
 data/sample_reports/   Fictitious sample PDF report for the demo
 ```

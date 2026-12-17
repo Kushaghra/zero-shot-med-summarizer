@@ -22,8 +22,9 @@ from transformers import AutoModelForCausalLM, AutoTokenizer
 
 from src.data import load_eval_set
 from src.evaluation import evaluate_summaries, flatten, load_reference
-from src.finetune import (add_lora, count_params, generate_summaries, load_train_set,
-                          parse_native, train_lora)
+from src.finetune import (add_lora, age_sex_native, count_params, generate_summaries,
+                          load_train_set, parse_native, train_lora)
+from src.report import write_table
 from src.llm import DEFAULT_MODEL
 from src.summarizer import is_valid_json
 
@@ -78,9 +79,7 @@ def main():
     preds = [parse_native(r) for r in raw]
     pred_texts = [flatten(p) for p in preds]
     # age/sex: read from the same "patient information" field the reference uses
-    age_sex_view = [{"age": (p.get("patient information") or {}).get("age") if isinstance(p.get("patient information"), dict) else None,
-                     "sex": (p.get("patient information") or {}).get("sex") if isinstance(p.get("patient information"), dict) else None}
-                    for p in preds]
+    age_sex_view = [age_sex_native(p) for p in preds]
     m = evaluate_summaries(pred_texts, ref_texts, age_sex_view, ref_dicts)
     m["valid_json_rate"] = sum(is_valid_json(r) for r in raw) / len(raw)
     m["truncated_outputs"] = truncated
@@ -97,25 +96,8 @@ def main():
     pd.DataFrame({"idx": eval_ids, "reference": ref_texts, "finetuned_summary": pred_texts,
                   "raw_output": raw}).to_csv("results/finetune_predictions.csv", index=False)
 
-    write_table(m, args.model)
+    write_table(args.model)
     print(open("results/results_table.md").read())
-
-
-def write_table(ft, model_name):
-    rows = {}
-    if os.path.exists("results/metrics.json"):
-        rows.update(json.load(open("results/metrics.json"))["metrics"])
-    rows["LLM LoRA fine-tuned"] = ft
-    lines = ["| Method | ROUGE-1 | ROUGE-2 | ROUGE-L | Age acc. | Sex acc. | Valid JSON | Avg input chars | Sec/note |",
-             "|---|---|---|---|---|---|---|---|---|"]
-    for name, m in rows.items():
-        f = lambda k: f"{m[k]:.3f}" if m.get(k) is not None else "-"
-        chars = f"{m['avg_input_chars']:.0f}" if "avg_input_chars" in m else "-"
-        sec = f"{m['sec_per_note']:.1f}" if "sec_per_note" in m else "-"
-        lines.append(f"| {name} | {f('rouge1')} | {f('rouge2')} | {f('rougeL')} | {f('age_accuracy')} | "
-                     f"{f('sex_accuracy')} | {f('valid_json_rate')} | {chars} | {sec} |")
-    with open("results/results_table.md", "w") as fh:
-        fh.write(f"Model: `{model_name}`, 40 held-out notes\n\n" + "\n".join(lines) + "\n")
 
 
 if __name__ == "__main__":
