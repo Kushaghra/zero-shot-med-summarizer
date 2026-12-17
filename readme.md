@@ -100,6 +100,12 @@ or run `python fewshot.py` (about 30 min). It uses the same base model and instr
 training: the prompt shows 2 example notes and their reference summaries. This tests how much of the
 fine-tuning gain is just learning the output format.
 
+**LoRA on 2 GPUs with PyTorch DDP (Kaggle, GPU T4 x2):** open `notebooks/kaggle_ddp.ipynb` and choose Run All,
+or run `torchrun --nproc_per_node=2 finetune_lora_ddp.py`. It uses the same data, hyper-parameters and global batch
+of 8 as the 1-GPU run. Each GPU trains on half the notes, and DDP averages the LoRA gradients over NCCL once per
+optimizer step (`no_sync` during gradient accumulation). A CPU test with 2 processes checks that one DDP step gives
+the same weights as one single-process step on the same 8 examples (max difference 7e-9).
+
 ## Project structure
 
 ```
@@ -112,6 +118,8 @@ src/finetune.py        LoRA setup, training loop, generation for the fine-tuned 
 run_experiment.py      Runs all methods and writes results/
 finetune_lora.py       LoRA fine-tuning + evaluation on the same 40 notes
 fewshot.py             2-shot prompting baseline (same model, no training)
+finetune_lora_ddp.py   LoRA fine-tuning on 2 GPUs with PyTorch DDP (torchrun)
+src/ddp.py             DDP setup, data sharding, distributed training loop
 src/report.py          Builds results_table.md from all metrics files
 notebooks/colab_run.ipynb  Step-by-step Colab notebook
 data/sample_reports/   Fictitious sample PDF report for the demo

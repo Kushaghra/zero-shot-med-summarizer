@@ -5,7 +5,8 @@ import os
 
 FILES = [("results/metrics.json", None),                # Lead-3, zero-shot, RAG
          ("results/fewshot_metrics.json", "LLM few-shot (2 examples)"),
-         ("results/finetune_metrics.json", "LLM LoRA fine-tuned")]
+         ("results/finetune_metrics.json", "LLM LoRA fine-tuned (1 GPU)"),
+         ("results/finetune_ddp_metrics.json", "LLM LoRA fine-tuned (2-GPU DDP)")]
 
 
 def write_table(model_name="Qwen/Qwen2.5-3B-Instruct", path="results/results_table.md"):
